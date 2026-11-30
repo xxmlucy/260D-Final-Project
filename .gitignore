@@ -1,0 +1,17 @@
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Data, caches, and model weights produced by the notebooks
+data/
+results/
+*.pth
+*.pt
+
+# macOS / IDE
+.DS_Store
+.idea/
+.vscode/
