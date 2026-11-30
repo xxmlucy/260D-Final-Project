@@ -2,7 +2,7 @@
 
 # Spurious Correlations Under Federated Training and Pruning
 
-UCLA CS 260D final project: how spurious correlations interact with **federated / asynchronous training** and with **neural network pruning**, on the SpuCo benchmark.
+UCLA CS 260D final project: how spurious correlations interact with **federated / asynchronous training**, **neural network pruning**, and **coreset data selection**, on the SpuCo benchmark.
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
@@ -18,12 +18,13 @@ UCLA CS 260D final project: how spurious correlations interact with **federated 
 
 Models trained on data where a simple **spurious feature**, such as background color, predicts the label tend to learn that shortcut.
 They then fail on **minority groups** where the shortcut does not hold. Using **SpuCoMNIST** from the
-[SpuCo benchmark](https://github.com/BigML-CS-UCLA/SpuCo), this team project asks two questions:
+[SpuCo benchmark](https://github.com/BigML-CS-UCLA/SpuCo), this team project asks three questions:
 
 | Sub-project | Research question | Folder |
 |---|---|---|
 | **SpuCo Federated Learning**: *"Client-Fair Is Not Group-Robust"* | Does group-robust training (SPARE) still work when the data is split across clients, and when slow clients hold the minority data in asynchronous FL? | [`SpuCo Federated Learning/`](SpuCo%20Federated%20Learning/) |
 | **SpuCo Pruning** | How does correlation strength affect worst-group accuracy, and does magnitude pruning (plus fine-tuning and DFR) help or hurt minority groups? | [`SpuCo Pruning/`](SpuCo%20Pruning/) |
+| **SpuCo Coresets and Slow Clients** | Do coresets keep or drop minority groups, and can slow FL clients that hold the minority data do *less work per round* instead of relying on a server-side fix? | [`SpuCo Coresets and Slow Clients/`](SpuCo%20Coresets%20and%20Slow%20Clients/) |
 
 Each folder has its own README with full methods, results, and reproduction steps.
 
@@ -60,6 +61,18 @@ SpuCoMNIST with ρ = 0.95 and 10 clients. All minority-group data sits on client
   <img src="docs/images/lenet5-pruning-comparison.png" alt="LeNet-5 per-group accuracy for each pruning method" width="860">
 </p>
 
+### Coresets and slow clients ([details](SpuCo%20Coresets%20and%20Slow%20Clients/README.md))
+
+Preliminary results (2–3 seeds, SpuCoMNIST):
+
+- **CRAIG keeps rare examples but re-weights them away.** At a 5% budget it keeps about 50% of minority examples (vs 5% for random), but its weights shrink them back to their original share. **EPIC-style filtering deletes them**: about 76% of what it removes are minority examples.
+- **Per-cluster budgets fix it.** Giving every SPARE-inferred cluster its own budget gets WGA close to full-data SPARE at 5% of the data (ρ = 0.99: stratified random 69.8, GC-FL 62.2, full SPARE 70.6; random 5% gets 0.4).
+- **Let slow clients do less work.** With all minority data on 5×-slower clients, async FL drops to 1.4 WGA; having slow clients take fewer local steps recovers **89.5 ± 0.5**, matching the best server-side fix. The coreset variant (79.6) pays for its selection cost.
+
+<p align="center">
+  <img src="SpuCo%20Coresets%20and%20Slow%20Clients/figures/taskB/wga_vs_time.png" alt="Worst-group accuracy over simulated time for slow-client policies" width="640">
+</p>
+
 ## Project Structure
 
 ```
@@ -76,6 +89,11 @@ SpuCoMNIST with ρ = 0.95 and 10 clients. All minority-group data sits on client
 │   ├── plots/                       # Correlation-sweep heatmaps
 │   ├── pruning_plots/               # Per-run pruning comparison + fine-tuning loss plots
 │   └── pretrained_models/           # Plots for the checkpoints used by DFR
+├── SpuCo Coresets and Slow Clients/
+│   ├── README.md                    # Idea, findings, folder layout, how to reproduce
+│   ├── selection/ fl/ experiments/  # Coreset methods, async-FL simulator, job scripts
+│   ├── analysis/ results/ figures/  # Tables and figures generated from results
+│   └── reports/                     # one_page.pdf and longer PDF write-ups
 └── docs/images/                     # Downscaled figures for this README
 ```
 
@@ -106,5 +124,5 @@ Python, PyTorch, torchvision, [SpuCo](https://github.com/BigML-CS-UCLA/SpuCo) (S
 ## Acknowledgments
 
 - Team final project for **UCLA CS 260D**. Forked from [NeoSPQR404/260D-Final-Project](https://github.com/NeoSPQR404/260D-Final-Project).
-  Repository commits are by NeoSPQR404 (federated learning files) and Dylan J. Louie (pruning files).
+  Repository commits are by NeoSPQR404 (federated learning files), Dylan J. Louie (pruning files), and Lucy Xu (coresets and slow-clients files).
 - SpuCo benchmark and SpuCoMNIST: Joshi et al. SPARE: Yang, Gan, Dziugaite & Mirzasoleiman (AISTATS 2024).
